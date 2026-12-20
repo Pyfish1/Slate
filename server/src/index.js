@@ -8,8 +8,8 @@ const app = express()
 app.get('/api/health', (req, res) => {
     const { count } = db.prepare('SELECT COUNT(*) AS count FROM notes').get()
     res.json({
-        "ok" : true,
-        "notes" : count
+        ok : true,
+        notes : count
     })
 })
 
