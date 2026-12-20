@@ -18,9 +18,16 @@ const migrations = [
 
 const { user_version } = db.prepare('PRAGMA user_version').get()
 for (let i = user_version; i < migrations.length; i++) {
-    db.exec(migrations[i])
-    db.exec(`PRAGMA user_version = ${i + 1}`)
-    console.log(`Applied migration : `, i + 1) 
+    db.exec('BEGIN')
+    try {
+        db.exec(migrations[i])
+        db.exec(`PRAGMA user_version = ${i + 1}`)
+        db.exec('COMMIT')
+    } catch (err) {
+        db.exec('ROLLBACK')
+        throw err 
+    }
+    console.log(`Applied migration ${i + 1}`)
 }
 
 
