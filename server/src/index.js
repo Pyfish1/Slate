@@ -1,11 +1,13 @@
 import express from 'express'
 
+const port = process.env.PORT ?? 3000
+
 const app = express()
 
 app.get('/api/health', (req, res) => {
     res.json({ok : true})
 })
 
-app.listen(3000, () => {
-    console.log("Server running at http://localhost:3000")
+app.listen(port, () => {
+    console.log(`Server started at http://localhost:${port}`)
 })
