@@ -1,7 +1,7 @@
 import path from 'node:path'
-const dbPath = process.env.DB_PATH ?? path.join(import.meta.dirname, '..', 'slate.db')
-
 import { DatabaseSync } from 'node:sqlite'
+
+const dbPath = process.env.DB_PATH ?? path.join(import.meta.dirname, '..', 'slate.db')
 export const db = new DatabaseSync(dbPath)
 
 db.exec(`CREATE TABLE IF NOT EXISTS notes (
