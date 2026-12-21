@@ -1,5 +1,6 @@
 import express from 'express'
 import { db } from './db.js'
+import { STATUS_CODES } from 'node:http'
 
 const port = process.env.PORT ?? 3000
 const MAX_TITLE_LENGTH = 120
@@ -7,6 +8,14 @@ const MAX_CONTENT_LENGTH = 20000
 
 const app = express()
 app.use(express.json())
+
+function sendProblem(res, status, detail) {
+    return res.status(status).json({
+        status: status,
+        title: STATUS_CODES[status],
+        detail: detail
+    })
+}
 
 app.get('/api/health', (req, res) => {
     const { count } = db.prepare('SELECT COUNT(*) AS count FROM notes').get()
@@ -35,16 +44,11 @@ app.get('/api/notes', (req, res) => {
     })
 })
 
-// Placeholder colon
 app.get('/api/notes/:id', (req, res) => {
     const id = req.params.id
     const row = db.prepare('SELECT * FROM notes WHERE id = ?').get(id)
     if (!row) { // catch undefined
-        return res.status(404).json({
-            status: 404, 
-            title: "Not Found", 
-            detail: `Note ${id} was not found`
-        })
+        return sendProblem(res, 404, `Note ${id} was not found`)
     } 
 
     // Singular notes are returned bare
@@ -72,11 +76,7 @@ function validateNote(body) {
 app.post('/api/notes', (req, res) => {
     const result = validateNote(req.body)
     if (result.error) {
-        return res.status(400).json({
-            status: 400,
-            title: 'Bad Request',
-            detail: result.error
-        })
+        return sendProblem(res, 400, result.error)
     }
     const { title, content } = result 
     
@@ -90,11 +90,7 @@ app.put('/api/notes/:id', (req, res) => {
     const id = req.params.id 
     const result = validateNote(req.body) 
     if (result.error) {
-        return res.status(400).json({
-            status: 400, 
-            title: 'Bad Request',
-            detail: result.error
-        })
+        return sendProblem(res, 400, result.error)
     }
     const { title, content } = result
     
@@ -103,11 +99,7 @@ app.put('/api/notes/:id', (req, res) => {
                 .get(title, content, now, id)
     
     if (!row) {
-        return res.status(404).json({
-            status: 404,
-            title: "Not Found",
-            detail: `Note ${id} was not found`
-        })
+        return sendProblem(res, 404, `Note ${id} was not found`)
     } 
 
     return res.status(200).json(toNote(row))
@@ -119,11 +111,22 @@ app.delete('/api/notes/:id', (req, res) => {
     if (changes === 1) {
         return res.sendStatus(204)
     } else {
-        return res.status(404).json({
-            status: 404,
-            title: "Not Found",
-            detail: `Note ${id} was not found`
-        })
+        return sendProblem(res, 404, `Note ${id} was not found`)
+    }
+})
+
+// Catch-all
+app.use('/api', (req, res) => {
+    return sendProblem(res, 404, `No route for ${req.method} ${req.originalUrl}`)
+})
+
+// Non-default error handling
+app.use((err, req, res, next) => {
+    if (err.type === 'entity.parse.failed') {
+        return sendProblem(res, 400, `Request body is not valid JSON`)
+    } else {
+        console.error(err)
+        return sendProblem(res, 500, "Something went wrong on the server")
     }
 })
 
