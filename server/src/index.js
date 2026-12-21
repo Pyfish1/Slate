@@ -2,6 +2,8 @@ import express from 'express'
 import { db } from './db.js'
 
 const port = process.env.PORT ?? 3000
+const MAX_TITLE_LENGTH = 120
+const MAX_CONTENT_LENGTH = 20000
 
 const app = express()
 app.use(express.json())
@@ -39,9 +41,9 @@ app.get('/api/notes/:id', (req, res) => {
     const row = db.prepare('SELECT * FROM notes WHERE id = ?').get(id)
     if (!row) { // catch undefined
         return res.status(404).json({
-            "status": 404, 
-            "title": "Not Found", 
-            "detail": `Note ${id} was not found`
+            status: 404, 
+            title: "Not Found", 
+            detail: `Note ${id} was not found`
         })
     } 
 
@@ -49,12 +51,80 @@ app.get('/api/notes/:id', (req, res) => {
     res.json(toNote(row))
 })
 
+// Checks a note sent by a client. Returns { error } if something is wrong,
+// otherwise the cleaned values { title, content }.
+function validateNote(body) {
+    const { title, content = '' } = body ?? {} // content is optional: missing means ''
+
+    // Title: must be text, not blank, at most MAX_TITLE_LENGTH characters
+    if (typeof title !== 'string') return { error: 'Title is required and must be text' }
+    const trimmedTitle = title.trim()
+    if (trimmedTitle === '') return { error: 'Title cannot be blank' }
+    if (trimmedTitle.length > MAX_TITLE_LENGTH) return { error: `Title must be at most ${MAX_TITLE_LENGTH} characters` }
+
+    // Content: must be text (may be empty), at most MAX_CONTENT_LENGTH characters
+    if (typeof content !== 'string') return { error: 'Content must be text' }
+    if (content.length > MAX_CONTENT_LENGTH) return { error: `Content must be at most ${MAX_CONTENT_LENGTH} characters` }
+
+    return { title: trimmedTitle, content }
+}
+
 app.post('/api/notes', (req, res) => {
-    const { title, content } = req.body
+    const result = validateNote(req.body)
+    if (result.error) {
+        return res.status(400).json({
+            status: 400,
+            title: 'Bad Request',
+            detail: result.error
+        })
+    }
+    const { title, content } = result 
+    
     const now = new Date().toISOString()
     const row = db.prepare('INSERT INTO notes (title, content, created_at, updated_at) VALUES (?, ?, ?, ?) RETURNING *')
                 .get(title, content, now, now)
     return res.status(201).location(`/api/notes/${row.id}`).json(toNote(row))
+})
+
+app.put('/api/notes/:id', (req, res) => {
+    const id = req.params.id 
+    const result = validateNote(req.body) 
+    if (result.error) {
+        return res.status(400).json({
+            status: 400, 
+            title: 'Bad Request',
+            detail: result.error
+        })
+    }
+    const { title, content } = result
+    
+    const now = new Date().toISOString()
+    const row = db.prepare('UPDATE notes SET title = ?, content = ?, updated_at = ? WHERE id = ? RETURNING *')
+                .get(title, content, now, id)
+    
+    if (!row) {
+        return res.status(404).json({
+            status: 404,
+            title: "Not Found",
+            detail: `Note ${id} was not found`
+        })
+    } 
+
+    return res.status(200).json(toNote(row))
+})
+
+app.delete('/api/notes/:id', (req, res) => {
+    const id = req.params.id 
+    const { changes } = db.prepare('DELETE FROM notes WHERE id = ?').run(id)
+    if (changes === 1) {
+        return res.sendStatus(204)
+    } else {
+        return res.status(404).json({
+            status: 404,
+            title: "Not Found",
+            detail: `Note ${id} was not found`
+        })
+    }
 })
 
 app.listen(port, () => {

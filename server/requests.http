@@ -11,4 +11,80 @@ Content-Type: application/json
 {"title": "Hello", "content": "world"}
 
 ### Get note by ID
-GET http://localhost:3000/api/notes/5
+GET http://localhost:3000/api/notes/1
+
+### --- Validation: each of these should get 400, except where noted ---
+
+### Missing title
+POST http://localhost:3000/api/notes
+Content-Type: application/json
+
+{"content": "no title"}
+
+### Blank title
+POST http://localhost:3000/api/notes
+Content-Type: application/json
+
+{"title": "   "}
+
+### Title is a number
+POST http://localhost:3000/api/notes
+Content-Type: application/json
+
+{"title": 123}
+
+### Title is null
+POST http://localhost:3000/api/notes
+Content-Type: application/json
+
+{"title": null}
+
+### Content is null
+POST http://localhost:3000/api/notes
+Content-Type: application/json
+
+{"title": "ok", "content": null}
+
+### Title of 121 characters (too long)
+POST http://localhost:3000/api/notes
+Content-Type: application/json
+
+{"title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+
+### Title of exactly 120 characters: 201 (the limit is allowed)
+POST http://localhost:3000/api/notes
+Content-Type: application/json
+
+{"title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}
+
+### Spaced title, no content: 201, saved as "Spaced" with content ""
+POST http://localhost:3000/api/notes
+Content-Type: application/json
+
+{"title": "  Spaced  "}
+
+### No body at all
+POST http://localhost:3000/api/notes
+
+
+### Add a new note 
+PUT http://localhost:3000/api/notes/1
+Content-Type: application/json
+
+{ "title": "Updated", "content": "new text" }
+
+### Only title
+PUT http://localhost:3000/api/notes/1
+Content-Type: application/json
+
+{ "title": "Only title"}
+
+### wierdness
+PUT http://localhost:3000/api/notes/999
+Content-Type: application/json 
+
+{ "title": ""}
+
+### delete 
+DELETE http://localhost:3000/api/notes/2
+
