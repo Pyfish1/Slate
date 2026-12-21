@@ -1,0 +1,14 @@
+### Health check
+GET http://localhost:3000/api/health
+
+### List notes
+GET http://localhost:3000/api/notes
+
+### Create a note
+POST http://localhost:3000/api/notes
+Content-Type: application/json 
+
+{"title": "Hello", "content": "world"}
+
+### Get note by ID
+GET http://localhost:3000/api/notes/5

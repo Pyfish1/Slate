@@ -4,6 +4,7 @@ import { db } from './db.js'
 const port = process.env.PORT ?? 3000
 
 const app = express()
+app.use(express.json())
 
 app.get('/api/health', (req, res) => {
     const { count } = db.prepare('SELECT COUNT(*) AS count FROM notes').get()
@@ -46,6 +47,14 @@ app.get('/api/notes/:id', (req, res) => {
 
     // Singular notes are returned bare
     res.json(toNote(row))
+})
+
+app.post('/api/notes', (req, res) => {
+    const { title, content } = req.body
+    const now = new Date().toISOString()
+    const row = db.prepare('INSERT INTO notes (title, content, created_at, updated_at) VALUES (?, ?, ?, ?) RETURNING *')
+                .get(title, content, now, now)
+    return res.status(201).location(`/api/notes/${row.id}`).json(toNote(row))
 })
 
 app.listen(port, () => {
