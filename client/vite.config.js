@@ -5,4 +5,9 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   devtools: false,
   plugins: [vue()],
+  server: {
+    proxy: {
+      '/api': 'http://localhost:3000'
+    }
+  }
 })
