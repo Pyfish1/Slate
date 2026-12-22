@@ -5,7 +5,8 @@ import { EditorView, basicSetup } from 'codemirror'
 import { keymap } from '@codemirror/view'
 import { indentWithTab } from '@codemirror/commands'
 import { Compartment } from '@codemirror/state'
-import { javascript } from '@codemirror/lang-javascript'
+import { acceptCompletion } from '@codemirror/autocomplete'
+import { javascript, javascriptLanguage, scopeCompletionSource } from '@codemirror/lang-javascript'
 import { python } from '@codemirror/lang-python'
 
 const code = defineModel()
@@ -14,8 +15,17 @@ const props = defineProps({
     language: {type: String, required: true}
 })
 
+// Built-ins to suggest in JavaScript, including what's inside them (console.log, Math.max...)
+const builtIns = {
+    console, Math, JSON, Object, Array, String, Number, Boolean, BigInt, Symbol, Map, Set, WeakMap, WeakSet,
+    Date, RegExp, Promise, Error, parseInt, parseFloat, isNaN, structuredClone, setTimeout, clearTimeout
+}
+
 const packs = {
-    javascript: javascript(),
+    javascript: [
+        javascript(),
+        javascriptLanguage.data.of({ autocomplete: scopeCompletionSource(builtIns) })
+    ],
     python: python()
 }
 
@@ -31,7 +41,8 @@ onMounted(() => {
         extensions: [
             basicSetup,
             languageSlot.of(packs[props.language]),
-            keymap.of([indentWithTab]),
+            // Tab accepts the open suggestion. With none open, it indents
+            keymap.of([{ key: 'Tab', run: acceptCompletion }, indentWithTab]),
             window.matchMedia('(max-width: 700px)').matches ? EditorView.lineWrapping : [], // long lines would block the swipe
             EditorView.updateListener.of((update) => {
                 if (update.docChanged) code.value = update.state.doc.toString()
