@@ -84,7 +84,7 @@ function goBack() {
 
 body {
     margin: 0;
-    font-family: consolas;
+    font-family: Consolas, ui-monospace, Menlo, "Roboto Mono", monospace;
     background-color: #ffffff;
     color: #18181b;
 }
