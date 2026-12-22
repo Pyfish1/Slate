@@ -90,14 +90,36 @@ test('POST /api/notes | Missing content defaults to an empty string', async() =>
     assert.equal(res.body.content, '')
 })
 
+test('POST /api/notes | Saves the language', async() => {
+    const res = await api('POST', '/api/notes', { title: 'Two Sum', language: 'javascript' })
+
+    assert.equal(res.status, 201)
+    assert.equal(res.body.language, 'javascript')
+})
+
+test('POST /api/notes | Missing language defaults to plaintext', async() => {
+    const res = await api('POST', '/api/notes', { title: 'No language' })
+
+    assert.equal(res.status, 201)
+    assert.equal(res.body.language, 'plaintext')
+})
+
+test('POST /api/notes | Rejects an unknown language', async() => {
+    const res = await api('POST', '/api/notes', { title: 'Fruit', language: 'banana' })
+
+    assert.equal(res.status, 400)
+    assert.match(res.body.detail, /Language must be one of/)
+})
+
 test('PUT /api/notes/:id | Updates the fields but keeps createdAt', async() => {
     const created = await api('POST', '/api/notes', { title: 'Before', content: 'old' })
 
-    const res = await api('PUT', `/api/notes/${created.body.id}`, { title: 'After', content: 'new' })
+    const res = await api('PUT', `/api/notes/${created.body.id}`, { title: 'After', content: 'new', language: 'python' })
 
     assert.equal(res.status, 200)
     assert.equal(res.body.title, 'After')
     assert.equal(res.body.content, 'new')
+    assert.equal(res.body.language, 'python')
     assert.equal(res.body.createdAt, created.body.createdAt)
 })
 

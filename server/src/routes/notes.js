@@ -5,6 +5,7 @@ export const notesRouter = express.Router()
 
 const MAX_TITLE_LENGTH = 120
 const MAX_CONTENT_LENGTH = 20000
+const LANGUAGES = ['plaintext', 'javascript', 'python']
 
 function toNote(row) {
     return {
@@ -37,7 +38,7 @@ notesRouter.get('/:id', (req, res) => {
 })
 
 function validateNote(body) {
-    const { title, content = '' } = body ?? {} // content is optional: missing means ''
+    const { title, content = '', language = 'plaintext' } = body ?? {} // content is optional: missing means ''
 
     // Title: must be text, not blank, at most MAX_TITLE_LENGTH characters
     if (typeof title !== 'string') return { error: 'Title is required and must be text' }
@@ -49,7 +50,9 @@ function validateNote(body) {
     if (typeof content !== 'string') return { error: 'Content must be text' }
     if (content.length > MAX_CONTENT_LENGTH) return { error: `Content must be at most ${MAX_CONTENT_LENGTH} characters` }
 
-    return { title: trimmedTitle, content }
+    if (!LANGUAGES.includes(language)) return {error: `Language must be one of ${LANGUAGES.join(', ')}`}
+
+    return { title: trimmedTitle, content, language }
 }
 
 notesRouter.post('/', (req, res) => {
@@ -57,11 +60,11 @@ notesRouter.post('/', (req, res) => {
     if (result.error) {
         return sendProblem(res, 400, result.error)
     }
-    const { title, content } = result 
+    const { title, content, language } = result 
     
     const now = new Date().toISOString()
-    const row = db.prepare('INSERT INTO notes (title, content, created_at, updated_at) VALUES (?, ?, ?, ?) RETURNING *')
-                .get(title, content, now, now)
+    const row = db.prepare('INSERT INTO notes (title, content, language, created_at, updated_at) VALUES (?, ?, ?, ?, ?) RETURNING *')
+                .get(title, content, language, now, now)
     return res.status(201).location(`${req.baseUrl}/${row.id}`).json(toNote(row))
 })
 
@@ -71,11 +74,11 @@ notesRouter.put('/:id', (req, res) => {
     if (result.error) {
         return sendProblem(res, 400, result.error)
     }
-    const { title, content } = result
+    const { title, content, language } = result
     
     const now = new Date().toISOString()
-    const row = db.prepare('UPDATE notes SET title = ?, content = ?, updated_at = ? WHERE id = ? RETURNING *')
-                .get(title, content, now, id)
+    const row = db.prepare('UPDATE notes SET title = ?, content = ?, language = ?, updated_at = ? WHERE id = ? RETURNING *')
+                .get(title, content, language, now, id)
     
     if (!row) {
         return sendProblem(res, 404, `Note ${id} was not found`)
