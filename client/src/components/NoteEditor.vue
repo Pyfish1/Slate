@@ -1,11 +1,11 @@
 <script setup>
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 const props = defineProps({
     note: { type: Object, required: true }
 })
 
-const emit = defineEmits(['back'])
+const emit = defineEmits(['back', 'dirty'])
 
 const title = ref(props.note.title)
 const content = ref(props.note.content)
@@ -19,6 +19,10 @@ const isDirty = computed(() =>
     title.value !== savedTitle.value ||
     content.value !== savedContent.value
 )
+
+watch(isDirty, (newValue) => {
+    emit('dirty', newValue)
+})
 
 async function save() {
     const isNew = !id.value
@@ -65,6 +69,7 @@ async function remove() {
             return 
         }
 
+        emit('dirty', false)
         emit('back')
     } catch(err) {
         console.log(err)

@@ -6,6 +6,7 @@ import NoteEditor from './components/NoteEditor.vue'
 const status = ref('loading')
 const notes = ref([])
 const openNote = ref(null)
+const editorDirty = ref(false)
 
 onMounted(loadNotes)
 onMounted(() => window.addEventListener('popstate', closeEditor))
@@ -31,6 +32,12 @@ function openEditor(note) {
 }
 
 function closeEditor() {
+    if (editorDirty.value && !confirm('Close without saving?')) {
+        history.pushState(null, '')
+        return 
+    }
+
+    editorDirty.value = false
     openNote.value = null
     loadNotes()
 }
@@ -42,7 +49,7 @@ function goBack() {
 </script>
 
 <template>
-    <NoteEditor v-if="openNote" :note="openNote" @back="goBack"/>
+    <NoteEditor v-if="openNote" :note="openNote" @back="goBack" @dirty="editorDirty = $event"/>
 
     <div v-else>
         <header>
