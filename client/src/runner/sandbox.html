@@ -1,0 +1,67 @@
+<!doctype html>
+<script>
+// This page lives in a sandboxed iframe: it can't read Slate's page, storage or API.
+// It starts a worker for the user's code and stops it if it runs for too long.
+
+const TIME_LIMIT = 5000
+
+let worker = null
+let workerLanguage = null
+let running = false
+let timer
+
+function kill() {
+    clearTimeout(timer)
+    if (worker) worker.terminate()
+    worker = null
+    running = false
+}
+
+function startWorker(source) {
+    // A data: URL, because a sandboxed page isn't allowed to start a module worker from a blob: URL
+    worker = new Worker(`data:text/javascript;charset=utf-8,${encodeURIComponent(source)}`, { type: 'module' })
+}
+
+function run({ runId, language, code, workerSource }) {
+    const send = (message) => parent.postMessage({ ...message, runId }, '*')
+
+    // Python takes seconds to load, so its worker is kept for the next run
+    const reusable = worker && !running && language === 'python' && workerLanguage === 'python'
+    if (!reusable) {
+        kill()
+        startWorker(workerSource)
+    }
+    workerLanguage = language
+    running = true
+
+    worker.onmessage = (event) => {
+        send(event.data)
+        if (event.data.type === 'started') {
+            timer = setTimeout(() => {
+                const wasRunning = running
+                kill()
+                if (wasRunning) send({ type: 'failed', text: `Stopped: ran for more than ${TIME_LIMIT / 1000} seconds` })
+            }, TIME_LIMIT)
+        }
+        if (event.data.type === 'done' || event.data.type === 'failed') {
+            running = false
+            // A JavaScript worker stays until the time limit, so setTimeout still works
+            if (language === 'python') clearTimeout(timer)
+        }
+    }
+    worker.onerror = (event) => {
+        event.preventDefault()
+        if (event.message) return send({ type: 'line', text: event.message, isError: true })
+        kill() // no message means the worker itself never started
+        send({ type: 'failed', text: 'Your browser could not start the code' })
+    }
+    worker.postMessage({ language, code })
+}
+
+onmessage = (event) => {
+    if (event.source !== parent) return
+    if (event.data.type === 'run') run(event.data)
+    // An idle Python worker is kept, so it doesn't have to load again
+    if (event.data.type === 'stop' && (running || workerLanguage !== 'python')) kill()
+}
+</script>

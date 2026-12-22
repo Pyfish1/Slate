@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
-import CodeEditor from './CodeEditor.vue';
+import CodeWorkspace from './CodeWorkspace.vue'
 
 onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload))
 onUnmounted(() => window.removeEventListener('beforeunload', warnBeforeUnload))
@@ -17,11 +17,23 @@ const languages = [
     { value: 'python', label: 'Python' }
 ]
 
+// What a new note starts with, per language
+const starters = {
+    plaintext: '',
+    javascript: `(function main() {
+    console.log('Hello Slate!');
+}());
+`,
+    python: `print("Hello Slate!")
+`
+}
+
 const title = ref(props.note.title)
 const content = ref(props.note.content)
 const language = ref(props.note.language)
 const id = ref(props.note.id) // undefined if new note
 const message = ref('')
+const workspace = ref(null) // the code area, only there for code notes
 
 const savedTitle = ref(props.note.title)
 const savedContent = ref(props.note.content)
@@ -35,6 +47,12 @@ const isDirty = computed(() =>
 
 watch(isDirty, (newValue) => {
     emit('dirty', newValue)
+})
+
+// Only for new notes, and never over something you typed yourself
+watch(language, (newLanguage, oldLanguage) => {
+    const untouched = content.value === '' || content.value === starters[oldLanguage]
+    if (!id.value && untouched) content.value = starters[newLanguage]
 })
 
 function warnBeforeUnload(event) {
@@ -102,7 +120,8 @@ async function remove() {
 </script>
 
 <template>
-    <div class="editor" @keydown.ctrl.s.prevent="save" @keydown.meta.s.prevent="save">
+    <div class="editor" @keydown.ctrl.s.prevent="save" @keydown.meta.s.prevent="save"
+        @keydown.alt.enter.prevent="workspace?.run()">
         <div class="top-bar">
             <button type="button" class="back" aria-label="Back" @click="$emit('back')">&lt;</button>
             <input class="title" v-model="title" placeholder="Untitled" maxlength="120">
@@ -134,7 +153,7 @@ async function remove() {
                 </svg>
             </button>
         </div>
-        <CodeEditor v-if="language !== 'plaintext'" v-model="content" :language="language"></CodeEditor>
+        <CodeWorkspace v-if="language !== 'plaintext'" ref="workspace" v-model="content" :language="language" />
         <textarea v-else class="content" v-model="content" placeholder="Start typing..."></textarea>
     </div>
 </template>

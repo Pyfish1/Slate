@@ -32,6 +32,7 @@ onMounted(() => {
             basicSetup,
             languageSlot.of(packs[props.language]),
             keymap.of([indentWithTab]),
+            window.matchMedia('(max-width: 700px)').matches ? EditorView.lineWrapping : [], // long lines would block the swipe
             EditorView.updateListener.of((update) => {
                 if (update.docChanged) code.value = update.state.doc.toString()
             })
@@ -43,6 +44,12 @@ watch(() => props.language, (newLanguage) => {
     view.dispatch({
         effects: languageSlot.reconfigure(packs[newLanguage])
     })
+})
+
+// The text can also change from outside, like when a new note gets its starter code
+watch(code, (newCode) => {
+    if (newCode === view.state.doc.toString()) return // it came from typing
+    view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: newCode } })
 })
 
 onUnmounted(() => view.destroy())
