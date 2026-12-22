@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch, onMounted, onUnmounted } from 'vue'
+import CodeEditor from './CodeEditor.vue';
 
 onMounted(() => window.addEventListener('beforeunload', warnBeforeUnload))
 onUnmounted(() => window.removeEventListener('beforeunload', warnBeforeUnload))
@@ -133,7 +134,8 @@ async function remove() {
                 </svg>
             </button>
         </div>
-        <textarea class="content" v-model="content" placeholder="Start typing..."></textarea>
+        <CodeEditor v-if="language !== 'plaintext'" v-model="content"></CodeEditor>
+        <textarea v-else class="content" v-model="content" placeholder="Start typing..."></textarea>
     </div>
 </template>
 
