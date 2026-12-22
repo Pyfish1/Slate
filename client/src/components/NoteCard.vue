@@ -12,7 +12,10 @@ defineEmits(['open'])
   <article class="note" tabindex="0" @click="$emit('open')" @keydown.enter="$emit('open')">
     <h2>{{ note.title }}</h2>
     <p v-if="note.content">{{ note.content }}</p>
-    <p class="edited">{{ new Date(note.updatedAt).toLocaleString() }}</p>
+    <div class="edited">
+      <span>{{ new Date(note.updatedAt).toLocaleString() }}</span>
+      <span v-if="note.language !== 'plaintext'">{{ note.language }}</span>
+    </div>
   </article>
 </template>
 
@@ -49,6 +52,8 @@ defineEmits(['open'])
 }
 
 .note .edited {
+  display: flex;
+  justify-content: space-between;
   margin-top: auto;
   margin-bottom: 0;
   font-size: 10px;
@@ -57,6 +62,6 @@ defineEmits(['open'])
 
 .note:hover,
 .note:focus-visible {
-    outline: 2px solid #000000;
+  outline: 2px solid #000000;
 }
 </style>

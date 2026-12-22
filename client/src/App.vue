@@ -66,7 +66,7 @@ function goBack() {
             </div>
 
             <div class="notes" v-else>
-                <button type="button" class="new-note" @click="openEditor({ title: '', content: '' })">
+                <button type="button" class="new-note" @click="openEditor({ title: '', content: '', language: 'plaintext'})">
                     + New note
                 </button>
                 <NoteCard v-for="note in notes" :key="note.id" :note="note" @open="openEditor(note)" />

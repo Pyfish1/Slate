@@ -10,17 +10,26 @@ const props = defineProps({
 
 const emit = defineEmits(['back', 'dirty'])
 
+const languages = [
+    { value: 'plaintext', label: 'Plain Text' },
+    { value: 'javascript', label: 'Javascript' },
+    { value: 'python', label: 'Python' }
+]
+
 const title = ref(props.note.title)
 const content = ref(props.note.content)
+const language = ref(props.note.language)
 const id = ref(props.note.id) // undefined if new note
 const message = ref('')
 
 const savedTitle = ref(props.note.title)
 const savedContent = ref(props.note.content)
+const savedLanguage = ref(props.note.language)
 
-const isDirty = computed(() => 
+const isDirty = computed(() =>
     title.value !== savedTitle.value ||
-    content.value !== savedContent.value
+    content.value !== savedContent.value ||
+    language.value !== savedLanguage.value
 )
 
 watch(isDirty, (newValue) => {
@@ -44,7 +53,9 @@ async function save() {
         const response = await fetch(url, {
             method: method,
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ title: title.value, content: content.value })
+            body: JSON.stringify({
+                title: title.value, content: content.value, language: language.value
+            })
         })
         const data = await response.json()
 
@@ -58,6 +69,7 @@ async function save() {
 
         savedTitle.value = title.value
         savedContent.value = content.value
+        savedLanguage.value = language.value
     } catch (err) {
         console.log(err)
         message.value = "Something went wrong"
@@ -66,21 +78,21 @@ async function save() {
 
 async function remove() {
     console.log('Delete note', id.value)
-    if (!confirm('Are you sure?')) return 
+    if (!confirm('Are you sure?')) return
 
     message.value = 'Deleting...'
 
     try {
-        const response = await fetch(`/api/notes/${id.value}`, {method : 'DELETE'})
+        const response = await fetch(`/api/notes/${id.value}`, { method: 'DELETE' })
         if (!response.ok) {
             const data = await response.json()
             message.value = data.detail
-            return 
+            return
         }
 
         emit('dirty', false)
         emit('back')
-    } catch(err) {
+    } catch (err) {
         console.log(err)
         message.value = "Something went wrong"
     }
@@ -95,6 +107,9 @@ async function remove() {
             <input class="title" v-model="title" placeholder="Untitled" maxlength="120">
             <span class="dirty" v-if="isDirty">Unsaved</span>
             <span class="message" v-if="message && (!isDirty || message != 'Saved')">{{ message }}</span>
+            <select class="language" v-model="language" aria-label="Language">
+                <option v-for="lang in languages" :key="lang.value" :value="lang.value">{{ lang.label }}</option>
+            </select>
             <button type="button" class="save-cloud" @click="save">
                 <span class="label">Save</span>
                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
@@ -123,11 +138,19 @@ async function remove() {
 </template>
 
 <style scoped>
-
 @media (max-width: 500px) {
     .label {
         display: none;
     }
+}
+
+.language {
+    border: 1px solid #d6d6d6;
+    border-radius: 0;
+    background: white;
+    font: inherit;
+    font-size: 14px;
+    padding: 4px 8px;
 }
 
 .editor {
