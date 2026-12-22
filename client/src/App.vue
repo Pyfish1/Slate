@@ -12,6 +12,7 @@ onMounted(loadNotes)
 onMounted(() => window.addEventListener('popstate', closeEditor))
 onUnmounted(() => window.removeEventListener('popstate', closeEditor))
 
+
 async function loadNotes() {
     status.value = 'loading'
 
@@ -54,6 +55,7 @@ function goBack() {
     <div v-else>
         <header>
             <h1>Slate</h1>
+            <p><a href="https://github.com/Pyfish1/Slate">github.com/Pyfish1/Slate</a></p>
         </header>
 
         <main>
@@ -87,6 +89,18 @@ body {
     color: #18181b;
 }
 
+header h1 {
+    margin: 0;
+}
+
+header p {
+    margin: 4px 0 0;
+}
+
+header {
+    padding-bottom: 0;
+}
+
 header,
 main {
     max-width: 1000px;
@@ -101,7 +115,7 @@ main {
 }
 
 .new-note {
-  min-height: 150px;
+  min-height: 180px;
   border: 2px dashed #d6d6d6;
   background: none;
   font: inherit;
