@@ -55,10 +55,25 @@ defineExpose({ run })
 .pane {
     flex: 1 1 0;
     min-width: 0;
+    min-height: 0;
 }
 
 .output-pane {
     border-left: 1px solid #e5e5e5;
+}
+
+/* Too narrow for two columns: the output takes the bottom third.
+   Short windows, like a phone on its side, keep the columns. */
+@media (min-width: 701px) and (max-width: 1100px) and (min-height: 500px) {
+    .workspace {
+        flex-direction: column;
+    }
+
+    .output-pane {
+        flex: 0 0 33%;
+        border-left: none;
+        border-top: 1px solid #e5e5e5;
+    }
 }
 
 /* Each pane fills the screen, and a swipe snaps from one to the other */
