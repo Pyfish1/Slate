@@ -1,5 +1,5 @@
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import NoteCard from './components/NoteCard.vue'
 import NoteEditor from './components/NoteEditor.vue'
 
@@ -8,6 +8,8 @@ const notes = ref([])
 const openNote = ref(null)
 
 onMounted(loadNotes)
+onMounted(() => window.addEventListener('popstate', closeEditor))
+onUnmounted(() => window.removeEventListener('popstate', closeEditor))
 
 async function loadNotes() {
     status.value = 'loading'
@@ -23,10 +25,24 @@ async function loadNotes() {
     }
 }
 
+function openEditor(note) {
+    openNote.value = note
+    history.pushState(null, '')
+}
+
+function closeEditor() {
+    openNote.value = null
+    loadNotes()
+}
+
+function goBack() {
+    history.back()
+}
+
 </script>
 
 <template>
-    <NoteEditor v-if="openNote" :note="openNote" @back="openNote = null" />
+    <NoteEditor v-if="openNote" :note="openNote" @back="goBack"/>
 
     <div v-else>
         <header>
@@ -41,10 +57,10 @@ async function loadNotes() {
             </div>
 
             <div class="notes" v-else>
-                <button type="button" class="new-note" @click="openNote = { title: '', content: '' }">
+                <button type="button" class="new-note" @click="openEditor({ title: '', content: '' })">
                     + New note
                 </button>
-                <NoteCard v-for="note in notes" :key="note.id" :note="note" @open="openNote = note" />
+                <NoteCard v-for="note in notes" :key="note.id" :note="note" @open="openEditor(note)" />
             </div>
         </main>
     </div>

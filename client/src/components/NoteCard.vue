@@ -38,6 +38,11 @@ defineEmits(['open'])
 }
 
 .note p {
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  overflow: hidden;
   margin: 0 0 10px;
   color: #202022;
   white-space: pre-wrap;

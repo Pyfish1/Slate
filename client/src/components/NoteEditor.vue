@@ -13,20 +13,20 @@ const id = ref(props.note.id) // undefined if new note
 const message = ref('')
 
 async function save() {
-    if (id.value) {
-        message.value = 'updating comes later'
-        return 
-    }
+    const isNew = !id.value
+    const url = isNew ? "/api/notes" : `/api/notes/${id.value}`
+    const method = isNew ? "POST" : "PUT"
     
     message.value = 'Saving...'
 
     try {
-        const response = await fetch('/api/notes', {
-            method: 'POST',
+        const response = await fetch(url, {
+            method: method,
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({title : title.value, content: content.value})
         })
         const data = await response.json()
+        
         if (!response.ok) {
             message.value = data.detail
             return
