@@ -1,11 +1,26 @@
 <script setup>
 
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { EditorView, basicSetup } from 'codemirror'
 import { keymap } from '@codemirror/view'
 import { indentWithTab } from '@codemirror/commands'
+import { Compartment } from '@codemirror/state'
+import { javascript } from '@codemirror/lang-javascript'
+import { python } from '@codemirror/lang-python'
 
 const code = defineModel()
+
+const props = defineProps({
+    language: {type: String, required: true}
+})
+
+const packs = {
+    javascript: javascript(),
+    python: python()
+}
+
+const languageSlot = new Compartment()
+
 const box = ref(null)
 let view 
 
@@ -15,11 +30,18 @@ onMounted(() => {
         doc: code.value,
         extensions: [
             basicSetup,
+            languageSlot.of(packs[props.language]),
             keymap.of([indentWithTab]),
             EditorView.updateListener.of((update) => {
                 if (update.docChanged) code.value = update.state.doc.toString()
             })
         ]
+    })
+})
+
+watch(() => props.language, (newLanguage) => {
+    view.dispatch({
+        effects: languageSlot.reconfigure(packs[newLanguage])
     })
 })
 

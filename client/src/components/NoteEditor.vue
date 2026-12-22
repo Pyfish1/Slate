@@ -134,7 +134,7 @@ async function remove() {
                 </svg>
             </button>
         </div>
-        <CodeEditor v-if="language !== 'plaintext'" v-model="content"></CodeEditor>
+        <CodeEditor v-if="language !== 'plaintext'" v-model="content" :language="language"></CodeEditor>
         <textarea v-else class="content" v-model="content" placeholder="Start typing..."></textarea>
     </div>
 </template>
