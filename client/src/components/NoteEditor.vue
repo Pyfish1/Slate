@@ -14,7 +14,7 @@ const content = ref(props.note.content)
 <template>
   <div class="editor">
     <div class="top-bar">
-      <button type="button" class="back" aria-label="Back" @click="$emit('back')"><</button>
+      <button type="button" class="back" aria-label="Back" @click="$emit('back')">&lt;</button>
       <input class="title" v-model="title" placeholder="Untitled" maxlength="120">
     </div>
     <textarea class="content" v-model="content" placeholder="Start typing..."></textarea>

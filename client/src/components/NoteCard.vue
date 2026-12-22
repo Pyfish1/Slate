@@ -18,7 +18,7 @@ defineEmits(['open'])
 
 <style scoped>
 .note {
-  min-height: 150px;
+  min-height: 180px;
   display: flex;
   flex-direction: column;
   background-color: white;
