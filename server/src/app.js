@@ -2,6 +2,7 @@ import express from 'express'
 import { db } from './db.js'
 import { sendProblem } from './problem.js'
 import { notesRouter } from './routes/notes.js'
+import path from 'node:path'
 
 export const app = express()
 app.use(express.json())
@@ -20,6 +21,9 @@ app.use('/api/notes', notesRouter)
 app.use('/api', (req, res) => {
     return sendProblem(res, 404, `No route for ${req.method} ${req.originalUrl}`)
 })
+
+const clientDist = path.join(import.meta.dirname, '..', '..', 'client', 'dist')
+app.use(express.static(clientDist))
 
 // Non-default error handling
 app.use((err, req, res, next) => {
