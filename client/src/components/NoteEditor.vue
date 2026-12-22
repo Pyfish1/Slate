@@ -9,9 +9,35 @@ defineEmits(['back'])
 
 const title = ref(props.note.title)
 const content = ref(props.note.content)
+const id = ref(props.note.id) // undefined if new note
+const message = ref('')
 
-function upsertNote() {
+async function save() {
+    if (id.value) {
+        message.value = 'updating comes later'
+        return 
+    }
     
+    message.value = 'Saving...'
+
+    try {
+        const response = await fetch('/api/notes', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({title : title.value, content: content.value})
+        })
+        const data = await response.json()
+        if (!response.ok) {
+            message.value = data.detail
+            return
+        }
+
+        id.value = data.id 
+        message.value = 'Saved'
+    } catch(err) {
+        console.log(err)
+        message.value = "Something went wrong"
+    }
 }
 
 </script>
@@ -21,6 +47,7 @@ function upsertNote() {
         <div class="top-bar">
             <button type="button" class="back" aria-label="Back" @click="$emit('back')">&lt;</button>
             <input class="title" v-model="title" placeholder="Untitled" maxlength="120">
+            <span class="message">{{ message }}</span>
             <button type="button" class="save" @click="save">Save to Cloud</button>
         </div>
         <textarea class="content" v-model="content" placeholder="Start typing..."></textarea>
