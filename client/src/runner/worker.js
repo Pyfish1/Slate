@@ -41,15 +41,62 @@ function format(value, parents = []) {
     return `${name}{${Object.entries(value).map(([k, v]) => `${k}: ${each(v)}`).join(', ')}}`
 }
 
+// --- Finding the line of a JavaScript error ---
+
+const CODE_NAME = 'slate-code.js' // how the user's code is named in error stacks
+const AsyncFunction = (async () => {}).constructor
+
+let codeLines = []
+let extraLines = 0 // lines the browser adds above the user's code
+let locating = false
+let locatedLine = 0
+
+// Like a normal function, but the code may use await
+function compile(code) {
+    return new AsyncFunction(`${code}\n//# sourceURL=${CODE_NAME}`)
+}
+
+// The first mention of the user's code in the stack is where the error happened
+function lineFromStack(err) {
+    const match = String(err.stack).match(new RegExp(`${CODE_NAME}:(\\d+)`))
+    return match ? Number(match[1]) : 0
+}
+
+// Code that can't even start has no stack, but the browser knows the line when it reports the error
+function lineFromReport(err) {
+    if (err.lineNumber || err.line) return err.lineNumber || err.line // Firefox, Safari
+    locating = true
+    locatedLine = 0
+    reportError(err) // calls the 'error' listener below right away
+    locating = false
+    return locatedLine
+}
+
+function describeJavascriptError(err) {
+    if (!(err instanceof Error)) return `Uncaught ${format(err)}`
+
+    let line = lineFromStack(err)
+    if (!line && err instanceof SyntaxError) line = lineFromReport(err)
+    line -= extraLines
+
+    if (line > codeLines.length) return 'SyntaxError: The code ended too early. Is a closing }, ) or ] missing?'
+
+    const source = codeLines[line - 1]
+    if (source === undefined) return format(err)
+    return `${format(err)}\n  line ${line} | ${source.trim()}`
+}
+
 async function runJavascript(code) {
     const log = (...args) => print(args.map((arg) => format(arg)).join(' '))
     const logError = (...args) => print(args.map((arg) => format(arg)).join(' '), true)
     Object.assign(console, { log, info: log, debug: log, warn: logError, error: logError })
 
+    codeLines = code.split('\n')
+    // Browsers may count differently, so measure it with an error we know is on line 1
+    await compile('null.x')().catch((err) => { extraLines = lineFromStack(err) - 1 })
+
     postMessage({ type: 'started' })
-    // Like a normal function, but the code may use await
-    const AsyncFunction = (async () => {}).constructor
-    await new AsyncFunction(code)()
+    await compile(code)()
 }
 
 // Python sends its output as raw bytes. This joins them into whole lines.
@@ -95,11 +142,18 @@ async function runPython(code) {
 }
 
 function describeError(err) {
-    if (err?.name !== 'PythonError') return format(err)
+    if (err?.name !== 'PythonError') return describeJavascriptError(err)
     // Hide the lines about Pyodide itself, and keep the ones about the user's code
     const start = err.message.indexOf('  File "<exec>"')
     return start === -1 ? err.message.trim() : err.message.slice(start).trimEnd()
 }
+
+// Errors from code that runs later, like inside setTimeout
+addEventListener('error', (event) => {
+    event.preventDefault()
+    if (locating) locatedLine = event.lineno
+    else print(describeError(event.error ?? event.message), true)
+})
 
 addEventListener('unhandledrejection', (event) => {
     event.preventDefault()
